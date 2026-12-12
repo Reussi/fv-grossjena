@@ -34,14 +34,15 @@ table{border-collapse:collapse;width:100%;font-size:.95rem;margin:.75rem 0}th,td
 <div class="wrap"><table>
 <tr><th>Berechtigung</th><th>Wofür</th><th>Was passiert mit den Daten</th></tr>
 <tr><td>Kontakte lesen und schreiben</td><td>Abgleich der Mitgliederliste mit dem Telefonbuch des Handys; Mitglieder als Kontakt anlegen oder aktualisieren</td><td>Nur auf Ihr Antippen. Das Telefonbuch wird nicht hochgeladen; übernommen werden nur Angaben, die Sie für ein Mitglied bestätigen.</td></tr>
-<tr><td>Kamera, Fotos, Dateien</td><td>Belege, Satzung und Protokolle fotografieren oder auswählen</td><td>Die Texterkennung (Google ML Kit) läuft auf dem Gerät. Gespeichert wird das Foto beim zugehörigen Datensatz.</td></tr>
+<tr><td>Kamera, Fotos, Dateien</td><td>Belege, Satzung und Protokolle fotografieren, scannen oder auswählen</td><td>Die Texterkennung (Google ML Kit) läuft auf dem Gerät. Gespeichert wird das Foto oder die PDF beim zugehörigen Datensatz.</td></tr>
+<tr><td>Fingerabdruck / Displaysperre</td><td>Entsperren der App</td><td>Die biometrischen Daten verlassen das Gerät nicht; die App erhält nur „entsperrt ja/nein“.</td></tr>
 <tr><td>Benachrichtigungen</td><td>Hinweise auf Änderungen, neue Aufgaben, Anmeldeanfragen und Updates</td><td>Keine Weitergabe.</td></tr>
 <tr><td>Internet</td><td>Abgleich mit dem Vereinsserver, Updates</td><td>Siehe Abschnitt 4.</td></tr>
 </table></div>
 
 <h2>4. Server, Empfänger und Übermittlungen</h2>
 <p><strong>Vereinsserver (Supabase):</strong> Damit mehrere Vorstandsmitglieder mit denselben Daten arbeiten, speichert die App die Vereinsdaten bei Supabase Inc. (USA) in einem Rechenzentrum in Frankfurt am Main (EU). Mit Supabase besteht ein Auftragsverarbeitungsvertrag nach Art. 28 DSGVO. Die Verbindung ist verschlüsselt (HTTPS). Die Zugriffsrechte aus Abschnitt 2 werden auf dem Server durchgesetzt. Ein Zugriff aus den USA lässt sich nicht völlig ausschließen; er ist über EU-Standardvertragsklauseln abgesichert.</p>
-<p><strong>Google Play:</strong> Wer die App aus Google Play bezieht, für den gelten zusätzlich die Datenschutzbestimmungen von Google (Google Ireland Ltd.). Google verarbeitet dabei Daten zu Ihrem Google-Konto, zur Installation und zu Updates. Die Texterkennung lädt ihr Modell über die Google-Play-Dienste. Inhalte von Belegen gehen dabei nicht an Google.</p>
+<p><strong>Google Play:</strong> Wer die App aus Google Play bezieht, für den gelten zusätzlich die Datenschutzbestimmungen von Google (Google Ireland Ltd.). Google verarbeitet dabei Daten zu Ihrem Google-Konto, zur Installation und zu Updates. Texterkennung und Dokumentenscanner laden ihre Modelle über die Google-Play-Dienste. Inhalte von Belegen gehen dabei nicht an Google.</p>
 <p><strong>Teilen per WhatsApp oder E-Mail:</strong> Aufgabenlisten, Termine oder Freischaltcodes können Sie über die Teilen-Funktion von Android verschicken. Das geschieht nur, wenn Sie es auslösen. Für die Übermittlung gelten dann die Bedingungen des gewählten Dienstes, etwa WhatsApp (Meta). Die App hat keine Schnittstelle zu WhatsApp.</p>
 <p><strong>Weitere Empfänger:</strong> Daten gehen nur weiter, wenn eine Pflicht oder die Vereinsarbeit es verlangt: an das Finanzamt (Steuererklärung), an die Bank (Beitragseinzug per SEPA), an die Kassenprüfer und an Spender (Zuwendungsbestätigung).</p>
 <p><strong>Keine Analyse:</strong> Die App enthält keine Werbung, keine Analyse- oder Tracking-Dienste und keine Absturzmelder von Dritten.</p>
