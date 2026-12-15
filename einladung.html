@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Einladung – Feuerwehrverein Großjena e.V.</title>
+<style>
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2328;background:#f6f7f9;text-align:center}
+.kopf{background:#b71c1c;color:#fff;padding:28px 16px 20px}
+.kopf img{width:110px;height:110px;border-radius:55px;background:#fff}
+.kopf div{font-size:19px;margin-top:8px}
+main{max-width:420px;margin:0 auto;padding:22px 18px}
+h1{font-size:21px;font-weight:500;margin:0 0 10px}
+.knopf{display:block;background:#b71c1c;color:#fff;border:0;border-radius:26px;padding:15px;font-size:18px;width:100%;margin:18px 0 10px;cursor:pointer}
+.klein{font-size:13px;color:#6b7280}
+.code{font:600 20px monospace;letter-spacing:2px;background:#fff;border:1px dashed #b71c1c;border-radius:8px;padding:8px;margin:10px 0}
+</style>
+</head>
+<body>
+<div class="kopf"><img src="logo.png" alt=""><div>Feuerwehrverein Großjena e.V.</div></div>
+<main>
+<h1 id="gruss">Du bist zur Vereins-App eingeladen.</h1>
+<p>Tippe auf den Knopf. Die App wird geladen. Danach die App öffnen, deine Anmeldung startet von selbst.</p>
+<button class="knopf" id="laden">App installieren</button>
+<p class="klein">Nur für Android. Auf iPhone oder PC: <a href="./">Browserversion</a>.</p>
+<div id="ersatz" hidden><p class="klein">Falls die Anmeldung nicht von selbst startet, kopiere diesen Code und füge ihn in der App ein:</p><div class="code" id="code"></div></div>
+<p class="klein">Den Link bitte nicht weitergeben. Er gilt 24 Stunden und nur einmal.</p>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var c = (q.get('c') || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 11);
+  var n = (q.get('n') || '').slice(0, 40);
+  if (n) document.getElementById('gruss').textContent = 'Hallo ' + n + ', du bist zur Vereins-App eingeladen.';
+  if (c) document.getElementById('code').textContent = c;
+  var APP = 'https://mtpmimgwjahwjkwecydd.supabase.co/functions/v1/app';
+  document.getElementById('laden').addEventListener('click', function () {
+    var weiter = function () { location.href = APP; };
+    if (c) document.getElementById('ersatz').hidden = false;
+    if (c && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText('Einladung Feuerwehrverein Großjena, Code: ' + c).then(weiter, weiter);
+    } else {
+      weiter();
+    }
+  });
+})();
+</script>
+</body>
+</html>
