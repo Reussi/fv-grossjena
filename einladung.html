@@ -21,17 +21,19 @@ main{max-width:420px;margin:0 auto;padding:22px 18px}
 h1{font-size:21px;font-weight:500;margin:0 0 10px}
 .knopf{display:block;background:#b71c1c;color:#fff;border:0;border-radius:26px;padding:15px;font-size:18px;width:100%;margin:18px 0 10px;cursor:pointer}
 .klein{font-size:13px;color:#6b7280}
-.code{font:600 20px monospace;letter-spacing:2px;background:#fff;border:1px dashed #b71c1c;border-radius:8px;padding:8px;margin:10px 0}
+.hilfe{background:#fff;color:#b71c1c;border:1px solid #b71c1c;font-size:15px;padding:11px;margin-top:26px}
 </style>
 </head>
 <body>
 <div class="kopf"><img src="logo.png" alt=""><div>Feuerwehrverein Großjena e.V.</div></div>
 <main>
 <h1 id="gruss">Du bist zur Vereins-App eingeladen.</h1>
-<p>Tippe auf den Knopf. Die App wird geladen. Danach die App öffnen, deine Anmeldung startet von selbst.</p>
-<button class="knopf" id="laden">App installieren</button>
-<p class="klein">Nur für Android. Auf iPhone oder PC: <a href="./">Browserversion</a>.</p>
-<div id="ersatz" hidden><p class="klein">Falls die Anmeldung nicht von selbst startet, kopiere diesen Code und füge ihn in der App ein:</p><div class="code" id="code"></div></div>
+<p><b>1.</b> App installieren &nbsp; <b>2.</b> App öffnen und anmelden</p>
+<button class="knopf" id="laden">1. App installieren</button>
+<button class="knopf" id="oeffnen">2. App öffnen und anmelden</button>
+<p class="klein">Ist die App schon installiert, tippe gleich auf 2.<br>Nur für Android. Auf iPhone oder PC: <a href="./">Browserversion</a>.</p>
+<button class="knopf hilfe" id="hilfe">Es klappt nicht, Admin benachrichtigen</button>
+<p class="klein" id="hilfeText" hidden></p>
 <p class="klein">Den Link bitte nicht weitergeben. Er gilt 24 Stunden und nur einmal.</p>
 </main>
 <script>
@@ -40,11 +42,29 @@ h1{font-size:21px;font-weight:500;margin:0 0 10px}
   var c = (q.get('c') || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 11);
   var n = (q.get('n') || '').slice(0, 40);
   if (n) document.getElementById('gruss').textContent = 'Hallo ' + n + ', du bist zur Vereins-App eingeladen.';
-  if (c) document.getElementById('code').textContent = c;
-  var APP = 'https://mtpmimgwjahwjkwecydd.supabase.co/functions/v1/app';
+  var SERVER = 'https://mtpmimgwjahwjkwecydd.supabase.co';
+  var KEY = 'sb_publishable_ivDHy5QTgMgPooIDbFO2NQ_Roc65KsE';
+  var APP = SERVER + '/functions/v1/app';
+  document.getElementById('oeffnen').addEventListener('click', function () {
+    location.href = 'intent://einladung?c=' + encodeURIComponent(c) +
+      '#Intent;scheme=fvgrossjena;package=de.feuerwehrverein.grossjena;end';
+  });
+  document.getElementById('hilfe').addEventListener('click', function () {
+    var t = document.getElementById('hilfeText');
+    var b = this; b.disabled = true; t.hidden = false; t.textContent = 'Wird gesendet …';
+    fetch(SERVER + '/rest/v1/rpc/einladung_problem', {
+      method: 'POST',
+      headers: { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_code: c, p_quelle: 'seite', p_info: navigator.userAgent.slice(0, 200) })
+    }).then(function (r) { return r.ok ? r.json() : false; }).then(function (ok) {
+      t.textContent = ok ? 'Danke! Der Admin wurde benachrichtigt und meldet sich bei dir.'
+                         : 'Das hat leider nicht geklappt. Bitte melde dich bei der Person, die dich eingeladen hat.';
+    }, function () {
+      t.textContent = 'Keine Verbindung. Bitte später noch einmal versuchen.'; b.disabled = false;
+    });
+  });
   document.getElementById('laden').addEventListener('click', function () {
     var weiter = function () { location.href = APP; };
-    if (c) document.getElementById('ersatz').hidden = false;
     if (c && navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText('Einladung Feuerwehrverein Großjena, Code: ' + c).then(weiter, weiter);
     } else {
