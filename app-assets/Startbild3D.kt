@@ -167,6 +167,9 @@ internal class StartZeichnung(kontext: Context) {
     /** Ausschnitt des Logos; [links]…[unten] in Bildpunkten des 1024er-Logos. */
     private class Ebene(val bild: Bitmap, val links: Float, val oben: Float, val rechts: Float, val unten: Float)
 
+    /** Ein Blaulicht: erster Blitz, Mitte und Leuchtweite, dazu die blauen Felder (x, y, x, y …) in der Logo-Vorlage. */
+    private class Licht(val start: Float, val x: Float, val y: Float, val radius: Float, val felder: List<FloatArray>, val front: Boolean = false)
+
     private class Buchstabe(val text: String, val stift: Paint, val x: Float, val breite: Float, val y: Float, val u: Float)
 
     private val logo = ebene(kontext, R.drawable.start3d_logo)
@@ -186,6 +189,13 @@ internal class StartZeichnung(kontext: Context) {
     private val glanzStift = Paint(Paint.ANTI_ALIAS_FLAG)
     private val lichtStift = Paint(Paint.DITHER_FLAG)
     private val schattenStift = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+    private val scheinStift = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
+        shader = RadialGradient(
+            0f, 0f, 1f,
+            intArrayOf(Color.argb(215, 150, 215, 255), Color.argb(165, 40, 140, 255), Color.argb(70, 20, 110, 255), Color.argb(0, 20, 110, 255)),
+            floatArrayOf(0f, .25f, .55f, 1f), Shader.TileMode.CLAMP,
+        )
+    }
     private val weg = Path()
     private val ziel = RectF()
     private val matrix = Matrix()
@@ -282,7 +292,7 @@ internal class StartZeichnung(kontext: Context) {
             }
         }
         glanz(c, t, winkelY, x, y, vorderseite)
-        if (raus > .002f) feuerwehrauto(c, q, x, y, vorderseite, raus, zf + h, h)
+        if (raus > .002f) feuerwehrauto(c, t, q, x, y, vorderseite, raus, zf + h, h)
     }
 
     /** Silberner Rand: Mantel eines flachen Zylinders, jede Fläche nach ihrer Richtung zum Licht getönt. */
@@ -332,7 +342,7 @@ internal class StartZeichnung(kontext: Context) {
     }
 
     /** Das Auto schwenkt am Heck nach vorn und wird dabei größer; die Trauben bleiben davor. */
-    private fun feuerwehrauto(c: Canvas, q: Drehung, x: V, y: V, o: V, raus: Float, vorn: Float, h: Float) {
+    private fun feuerwehrauto(c: Canvas, t: Float, q: Drehung, x: V, y: V, o: V, raus: Float, vorn: Float, h: Float) {
         val k = r / 568f
         val heckX = (478 - 627) * k
         val heckY = (905 - 623) * k
@@ -359,9 +369,52 @@ internal class StartZeichnung(kontext: Context) {
             val tief = dicke * (1 - i.toFloat() / n)
             val og = V(heckX, heckY, vorn) + ax * -heckX + ay * -heckY + V(-sin(th), 0f, cos(th)) * -tief
             bild(c, auto, q * ax, q * ay, q * og, if (i == n) 1f else .32f)
+            if (i == n) blaulicht(c, t, raus, q * ax, q * ay, q * og)
         }
         bild(c, trauben, x, y, q * V(0f, 0f, vorn))
     }
+
+    /**
+     * Blaulichter auf dem Dach und zwei Frontblitzer im Kühlergrill, solange das Auto vorn ist (Alex 22.12.2026).
+     * Über Kreuz im Wechsel, zusammen höchstens 3 Blitze je Sekunde (Rücksicht auf lichtempfindliche Menschen).
+     * Die Frontblitzer gehören nicht zum Logo und verschwinden mit dem Zurückfahren.
+     */
+    private fun blaulicht(c: Canvas, t: Float, raus: Float, x: V, y: V, o: V) {
+        for (l in LICHTER) {
+            val p = blitz(t, l.start)
+            val sichtbar = if (l.front) min(1f, raus * 2) else 0f
+            if (p <= 0f && sichtbar <= 0f) continue
+            c.save()
+            c.concat(perspektive(x, y, o, mx, my))
+            stift.shader = null
+            for (feld in l.felder) {
+                weg.rewind()
+                for (i in feld.indices step 2) if (i == 0) weg.moveTo(logoX(feld[0]), logoY(feld[1])) else weg.lineTo(logoX(feld[i]), logoY(feld[i + 1]))
+                weg.close()
+                if (sichtbar > 0f) { stift.color = Color.argb((255 * sichtbar).toInt(), 20, 120, 225); c.drawPath(weg, stift) }
+                if (p > 0f) { stift.color = Color.argb((235 * p).toInt(), 214, 240, 255); c.drawPath(weg, stift) }
+            }
+            if (p > 0f) {
+                c.translate(logoX(l.x), logoY(l.y))
+                c.scale(l.radius * e, l.radius * e)
+                scheinStift.alpha = (255 * p).toInt()
+                c.drawCircle(0f, 0f, 1f, scheinStift)
+            }
+            c.restore()
+        }
+    }
+
+    private fun blitz(t: Float, start: Float): Float {
+        for (n in 0 until 2) {
+            val d = t - (start + .68f * n)
+            if (d >= 0f && d < .28f) return min(1f, d / .03f) * (1 - d / .28f).pow(.8f)
+        }
+        return 0f
+    }
+
+    /** Punkt der Logo-Vorlage (1254 px, Mitte 627/623) in Münzkoordinaten. */
+    private fun logoX(x: Float) = (x - 627) * r / 568f
+    private fun logoY(y: Float) = (y - 623) * r / 568f
 
     // ---------------------------------------------------------------- Schriftzug
 
@@ -513,6 +566,15 @@ internal class StartZeichnung(kontext: Context) {
         private const val TIEFE = 7f
         private const val TIEFE_EBENEN = 7
         private const val RAND = 72
+        private val LICHTER = listOf(
+            Licht(1.96f, 790f, 548f, 36f, listOf(
+                floatArrayOf(758.8f, 538.3f, 773.3f, 537.5f, 774.6f, 559.2f, 752.5f, 562.5f),
+                floatArrayOf(778.3f, 538.3f, 817.1f, 537.5f, 825.4f, 559.6f, 780.8f, 557.1f),
+            )),
+            Licht(2.3f, 953f, 577f, 30f, listOf(floatArrayOf(935.0f, 566.7f, 965.8f, 575.0f, 972.5f, 590.4f, 940.0f, 581.2f))),
+            Licht(2.3f, 866f, 792f, 22f, listOf(floatArrayOf(856.7f, 787.5f, 875.0f, 788.3f, 875.8f, 797.1f, 857.5f, 796.2f)), front = true),
+            Licht(1.96f, 973f, 798f, 22f, listOf(floatArrayOf(963.8f, 792.5f, 981.2f, 793.8f, 981.2f, 802.5f, 963.8f, 801.2f)), front = true),
+        )
         private val SCHATTEN = listOf(.6f to 1f, .35f to .45f)
     }
 }
