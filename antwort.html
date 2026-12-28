@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Kommst du? – Feuerwehr Großjena</title>
+<meta name="description" content="Zu- oder Absage zu einem Termin der Feuerwehr Großjena">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Feuerwehr Großjena">
+<meta property="og:title" content="Kommst du?">
+<meta property="og:description" content="Tippe hier, um zu- oder abzusagen.">
+<meta property="og:image" content="https://reussi.github.io/fv-grossjena/logo.png">
+<meta property="og:image:alt" content="Logo Feuerwehrverein Großjena e.V.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2328;background:#f6f7f9}
+.kopf{background:#b71c1c;color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:18px}
+.kopf img{width:48px;height:48px;border-radius:24px;background:#fff}
+main{max-width:440px;margin:0 auto;padding:22px 18px 40px}
+h1{font-size:25px;margin:0 0 4px;overflow-wrap:anywhere}
+#wann{color:#4b5563;margin:0;white-space:pre-line;overflow-wrap:anywhere}
+#text{white-space:pre-line;overflow-wrap:anywhere}
+label.feld{display:block;font-weight:600;margin:18px 0 6px}
+input[type=text],select{width:100%;font:inherit;padding:13px;border:1px solid #6b7280;border-radius:10px;background:#fff;color:inherit}
+fieldset{border:0;padding:0;margin:20px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+fieldset label{position:relative;display:block}
+fieldset input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+fieldset span{display:block;text-align:center;padding:14px 6px;border:2px solid #6b7280;border-radius:12px;background:#fff;font-weight:600}
+fieldset input:checked+span.ja{background:#d3e8c2;border-color:#33691e}
+fieldset input:checked+span.nein{background:#f5d0ce;border-color:#b71c1c}
+fieldset input:focus-visible+span,.knopf:focus-visible{outline:3px solid #1565c0;outline-offset:2px}
+.haken{display:flex;gap:10px;align-items:flex-start;margin:20px 0 0;font-size:15px}
+.haken input{width:24px;height:24px;margin:0;flex:none}
+.knopf{display:block;width:100%;background:#b71c1c;color:#fff;border:1px solid #b71c1c;border-radius:26px;padding:15px;font:inherit;font-size:18px;margin:20px 0 0;cursor:pointer;text-align:center;text-decoration:none}
+.knopf:disabled{opacity:.55}
+.hell{background:#fff;color:#b71c1c;font-size:16px;padding:11px}
+#meldung{margin:16px 0 0;font-weight:600}
+.klein{font-size:14px;color:#4b5563}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="kopf"><img src="logo.png" alt=""><div>Feuerwehr Großjena</div></div>
+<main>
+<h1 id="titel">Einen Moment …</h1>
+<p id="wann"></p>
+<p id="text" hidden></p>
+<button class="knopf hell" id="app" type="button" hidden>In der App antworten</button>
+<form id="formular" hidden>
+<label class="feld" for="name">Wer kommt?</label>
+<input type="text" id="name" maxlength="80" autocomplete="off" placeholder="Vor- und Nachname">
+<div id="gruppeBlock"><label class="feld" for="gruppe">Gruppe</label>
+<select id="gruppe"></select></div>
+<div id="elternBlock" hidden><label class="feld" for="eltern">Dein Name (Elternteil)</label>
+<input type="text" id="eltern" maxlength="80" autocomplete="name"></div>
+<fieldset aria-label="Antwort">
+<label><input type="radio" name="antwort" value="JA"><span class="ja">Kommt</span></label>
+<label><input type="radio" name="antwort" value="NEIN"><span class="nein">Kommt nicht</span></label>
+</fieldset>
+<label class="haken"><input type="checkbox" id="zustimmung"><span>Der Verein darf diese Angaben für den Termin speichern. <a href="datenschutz.html">Datenschutz</a></span></label>
+<button class="knopf" id="senden" type="submit">Antwort senden</button>
+</form>
+<p id="meldung" role="status" aria-live="polite"></p>
+<button class="knopf hell" id="weitere" type="button" hidden>Für noch jemanden antworten</button>
+</main>
+<script>
+(function () {
+  var SERVER = 'https://mtpmimgwjahwjkwecydd.supabase.co';
+  var KEY = 'sb_publishable_ivDHy5QTgMgPooIDbFO2NQ_Roc65KsE';
+  // Solange Version 3.0 getestet wird, heißt die App so; zum Start auf das normale Paket umstellen.
+  var PAKET = 'de.feuerwehrverein.grossjena.v3', SCHEMA = 'fvgrossjena3';
+  var GRUPPEN = { VEREIN: 'Feuerwehrverein', EK: 'Einsatzabteilung', JFW: 'Jugendfeuerwehr', KIFEU: 'Kinderfeuerwehr' };
+  var q = new URLSearchParams(location.search);
+  var token = (q.get('t') || '').slice(0, 100);
+  var id = /^[0-9a-f-]{36}$/i.test(q.get('a') || '') ? q.get('a') : '';
+  var $ = function (i) { return document.getElementById(i); };
+  var melden = function (t) { $('meldung').textContent = t; };
+
+  function rpc(name, daten) {
+    return fetch(SERVER + '/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(daten)
+    });
+  }
+  function tag(s, jahr) {
+    var d = new Date(s + 'T12:00:00');
+    var o = { weekday: 'short', day: '2-digit', month: '2-digit' };
+    if (jahr) o.year = 'numeric';
+    return d.toLocaleDateString('de-DE', o).replace(',', '');
+  }
+  function wann(a) {
+    var mehrere = a.ende && a.ende !== a.beginn;
+    var t = mehrere ? tag(a.beginn, a.beginn.slice(0, 4) !== a.ende.slice(0, 4)) + ' bis ' + tag(a.ende, true) : tag(a.beginn, true);
+    if (a.uhrzeit) t += ', ' + a.uhrzeit + (/^\d{1,2}([:.]\d{2})?$/.test(a.uhrzeit) ? ' Uhr' : '');
+    return t + (a.ort ? '\n' + a.ort : '');
+  }
+  function eltern() {
+    $('elternBlock').hidden = ['JFW', 'KIFEU'].indexOf($('gruppe').value) < 0;
+  }
+  function ungueltig() {
+    $('titel').textContent = 'Dieser Link gilt nicht mehr.';
+    melden('Der Termin ist vorbei, oder der Link ist unvollständig. Bitte tippe noch einmal auf den Link aus WhatsApp.');
+  }
+
+  function laden() {
+    if (!token) return ungueltig();
+    rpc('abfrage_link_lesen', { p_token: token }).then(function (r) {
+      if (!r.ok) throw new Error();
+      return r.json();
+    }).then(function (a) {
+      if (!a) return ungueltig();
+      $('titel').textContent = a.titel;
+      $('wann').textContent = wann(a);
+      if (a.text) { $('text').textContent = a.text; $('text').hidden = false; }
+      if (a.abgesagt) return melden('Der Termin fällt aus.');
+      var g = a.gruppen || [];
+      if (g.length > 1) $('gruppe').add(new Option('Bitte auswählen', ''));
+      g.forEach(function (k) { $('gruppe').add(new Option(GRUPPEN[k] || k, k)); });
+      $('gruppeBlock').hidden = g.length < 2;
+      eltern();
+      $('app').hidden = !(id && /Android/i.test(navigator.userAgent));
+      $('formular').hidden = false;
+    }).catch(function () {
+      $('titel').textContent = 'Keine Verbindung';
+      melden('Bitte lade die Seite später noch einmal.');
+    });
+  }
+
+  $('gruppe').addEventListener('change', eltern);
+  $('app').addEventListener('click', function () {
+    // Fehlt die App, bleibt man über browser_fallback_url auf dieser Seite
+    location.href = 'intent://abfrage?a=' + encodeURIComponent(id) + '#Intent;scheme=' + SCHEMA + ';package=' + PAKET +
+      ';S.browser_fallback_url=' + encodeURIComponent(location.href) + ';end';
+  });
+  $('formular').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('name').value.trim(), gruppe = $('gruppe').value, el = $('elternBlock').hidden ? '' : $('eltern').value.trim();
+    var antwort = document.querySelector('input[name=antwort]:checked');
+    if (name.length < 3) { melden('Bitte trag Vor- und Nachnamen ein.'); return $('name').focus(); }
+    if (!gruppe) { melden('Bitte wähle die Gruppe aus.'); return $('gruppe').focus(); }
+    if (!$('elternBlock').hidden && el.length < 3) { melden('Bitte trag deinen Namen ein.'); return $('eltern').focus(); }
+    if (!antwort) return melden('Bitte wähle „Kommt“ oder „Kommt nicht“.');
+    if (!$('zustimmung').checked) { melden('Bitte setze den Haken, damit wir die Antwort speichern dürfen.'); return $('zustimmung').focus(); }
+    $('senden').disabled = true; melden('Wird gesendet …');
+    rpc('abfrage_link_antworten', { p_token: token, p_name: name, p_gruppe: gruppe, p_antwort: antwort.value, p_eltern: el, p_notiz: '', p_zustimmung: true })
+      .then(function (r) {
+        if (r.ok) return '';
+        return r.json().then(function (f) { return f.code === 'P0001' && f.message ? f.message + '.' : 'Das hat nicht geklappt. Bitte versuch es noch einmal.'; });
+      }).then(function (fehler) {
+        $('senden').disabled = false;
+        if (fehler) return melden(fehler);
+        melden('Danke! ' + name + (antwort.value === 'JA' ? ' kommt.' : ' kommt nicht.'));
+        $('formular').hidden = true; $('app').hidden = true; $('weitere').hidden = false;
+      }).catch(function () { $('senden').disabled = false; melden('Keine Verbindung. Bitte versuch es noch einmal.'); });
+  });
+  $('weitere').addEventListener('click', function () {
+    $('name').value = ''; document.querySelectorAll('input[name=antwort]').forEach(function (r) { r.checked = false; });
+    melden(''); $('weitere').hidden = true; $('formular').hidden = false; $('name').focus();
+  });
+  laden();
+})();
+</script>
+</body>
+</html>
